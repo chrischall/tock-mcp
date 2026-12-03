@@ -33,9 +33,9 @@ they never touch a transport. `tests/server-boot.test.ts` spawns the real
 `dist/bundle.js` with no `node_modules` and asserts the `tools/list` handshake —
 it builds on demand, so a stale `dist/` won't fail it silently.
 
-`vitest.config.ts` adds **no** `exclude` for `**/.claude/**`. If you leave an agent
-worktree under `.claude/worktrees/`, its tests get discovered too. (`**/dist/**`
-needs no entry — vitest's default `test.exclude` already covers it.)
+`vitest.config.ts` extends vitest's default `test.exclude` with `**/.claude/**`, so
+an agent worktree left under `.claude/worktrees/` is not discovered as tests.
+(`**/dist/**` needs no entry: the default already covers it.)
 
 ## The SSR store is a JS object literal, not JSON
 
