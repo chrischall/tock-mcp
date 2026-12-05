@@ -1,4 +1,4 @@
-import { minifiedResult, resolveView, stripMediaUrls, viewParam, type View } from '@chrischall/mcp-utils';
+import { createViewKit, stripMediaUrls } from '@chrischall/mcp-utils';
 
 /**
  * The rungs this server honours (`@chrischall/mcp-utils`' `view` vocabulary;
@@ -27,9 +27,6 @@ const NOTE =
   'No field projection: this server has no verified record of which Tock fields matter, and inventing ' +
   'one would risk dropping a field a caller needs.';
 
-/** The `view` parameter every read tool in this server takes. */
-export const viewArg = (): ReturnType<typeof viewParam> => viewParam(TOCK_VIEWS, { note: NOTE });
-
 /**
  * `profileImageUrl` and `heroImageUrl` are named explicitly, and that is what
  * makes their removal DETERMINISTIC rather than accidental.
@@ -55,13 +52,18 @@ export const viewArg = (): ReturnType<typeof viewParam> => viewParam(TOCK_VIEWS,
  */
 const DROP = ['profileImageUrl', 'heroImageUrl'] as const;
 
+const kit = createViewKit(TOCK_VIEWS, { note: NOTE, label: 'tock-mcp' });
+
+/** The `view` parameter every read tool in this server takes. */
+export const viewArg = (): ReturnType<typeof kit.viewArg> => kit.viewArg();
+
 /**
- * Answer in the requested rung.
+ * Answer in the requested rung: compact strips media URLs (the two named keys
+ * included), "full" returns the payload untouched.
  *
  * Only ever called from a READ tool. A write's response is a receipt — an id,
  * a status — with nothing to strip and everything to keep.
  */
-export function viewResponse(view: string | undefined, data: unknown): ReturnType<typeof minifiedResult> {
-  const rung: View = resolveView(view, TOCK_VIEWS);
-  return minifiedResult(rung === 'compact' ? stripMediaUrls(data, { drop: DROP }) : data);
+export function viewResponse(view: string | undefined, data: unknown): ReturnType<typeof kit.viewResponse> {
+  return kit.viewResponse(view, data, (d) => stripMediaUrls(d, { drop: DROP }));
 }

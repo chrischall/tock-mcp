@@ -19,4 +19,14 @@ describe('FetchproxyTransport.fetch', () => {
     await t.fetch({ path: '/x', method: 'POST', body: '{}' });
     expect(request.mock.calls[0][2]).not.toHaveProperty('retryOnTimeout');
   });
+
+  it('sends every request to the www subdomain and returns the {status, body, url} triple', async () => {
+    const t = new FetchproxyTransport({ port: 0, version: '0.0.0' });
+    const request = vi
+      .spyOn(t.bridge.server, 'request')
+      .mockResolvedValue({ status: 200, body: 'ok', url: 'https://www.exploretock.com/x' } as never);
+    const res = await t.fetch({ path: '/x', method: 'GET' });
+    expect(request).toHaveBeenCalledWith('GET', '/x', expect.objectContaining({ subdomain: 'www' }));
+    expect(res).toEqual({ status: 200, body: 'ok', url: 'https://www.exploretock.com/x' });
+  });
 });

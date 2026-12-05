@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { resolveWsPort, buildBanner } from '../src/config.js';
-import { DEFAULT_PORT } from '../src/transport-fetchproxy.js';
+import { FETCHPROXY_DEFAULT_PORT as DEFAULT_PORT } from '@chrischall/mcp-utils/fetchproxy';
 
 describe('resolveWsPort', () => {
   it('returns undefined (use the shared default) when TOCK_WS_PORT is unset', () => {
@@ -53,7 +53,12 @@ describe('buildBanner', () => {
   });
 
   it('falls back to the shared default port', () => {
-    expect(buildBanner('1.2.3', undefined)).toContain(`127.0.0.1:${DEFAULT_PORT}`);
+    expect(buildBanner('1.2.3', undefined, {})).toContain(`127.0.0.1:${DEFAULT_PORT}`);
     expect(buildBanner('1.2.3', undefined)).toContain('v1.2.3');
+  });
+
+  it('names the FETCHPROXY_WS_PORT port the bridge binds when no TOCK_WS_PORT is given', () => {
+    expect(buildBanner('1.2.3', undefined, { FETCHPROXY_WS_PORT: '41000' })).toContain('127.0.0.1:41000');
+    expect(buildBanner('1.2.3', 40000, { FETCHPROXY_WS_PORT: '41000' })).toContain('127.0.0.1:40000');
   });
 });
