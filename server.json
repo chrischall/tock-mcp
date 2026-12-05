@@ -23,6 +23,12 @@
           "format": "string"
         },
         {
+          "name": "FETCHPROXY_WS_PORT",
+          "description": "Localhost port of the fetchproxy concentrator the ContextMint Bridge extension connects to (default 37149). Every MCP on one machine shares it, so move it for all of them or not at all. TOCK_WS_PORT, when set, wins.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
           "name": "FETCHPROXY_WS_HOST",
           "description": "Bind interface, a literal IP only (anything else is ignored); default 127.0.0.1. Keep on loopback — it exists for ONE topology: a hosted child in its own network namespace.",
           "isRequired": false,

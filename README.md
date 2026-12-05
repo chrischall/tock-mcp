@@ -26,6 +26,7 @@ No environment variables are required. These optional knobs mirror the `.mcpb` m
 | Variable | Default | Purpose |
 |---|---|---|
 | `TOCK_WS_PORT` | `37149` | Concentrator port for the fetchproxy browser bridge. Every fetchproxy MCP on one machine shares the concentrator, so move it for all of them or none (mainly for local testing, or a hosted registration's bridge port). |
+| `FETCHPROXY_WS_PORT` | `37149` | The fleet-wide concentrator port every fetchproxy MCP on the machine reads; `TOCK_WS_PORT`, when set, wins for this server alone. |
 | `FETCHPROXY_WS_HOST` | `127.0.0.1` | Bridge bind interface, a literal IP only (anything else is ignored). Keep on loopback; it exists for a hosted child in its own network namespace. |
 | `FETCHPROXY_IDENTITY_DIR` | `~/.fetchproxy/identity/` | Where the bridge's long-term identity keypair is stored, an absolute path only (anything else is ignored). For a host that runs a separate child per caller. |
 

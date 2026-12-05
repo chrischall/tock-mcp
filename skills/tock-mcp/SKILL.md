@@ -39,6 +39,7 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 | Variable | Required | What |
 | --- | --- | --- |
 | `TOCK_WS_PORT` | no | Optional. Concentrator port for the fetchproxy browser bridge (defaults to the fleet-shared 37149). On one machine every MCP shares the concentrator, so move it for ALL of them or not at all. Leave blank for the default. |
+| `FETCHPROXY_WS_PORT` | no | Optional. Localhost port of the fetchproxy concentrator the ContextMint Bridge extension connects to (default 37149). Every MCP on one machine shares it, so move it for all of them or not at all. Leave blank for the default; TOCK_WS_PORT, when set, wins. |
 | `FETCHPROXY_WS_HOST` | no | Optional. Bind interface, a literal IP only (anything else is ignored); default 127.0.0.1. Keep on loopback — it exists for ONE topology: a hosted child in its own network namespace. Leave blank for the default. |
 | `FETCHPROXY_IDENTITY_DIR` | no | Optional. Where to store the long-term identity keypair, an absolute path only (anything else is ignored); default ~/.fetchproxy/identity/. Exists for a host that runs a separate child per caller. Leave blank for the default. |
 

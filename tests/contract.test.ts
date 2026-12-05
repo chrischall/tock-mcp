@@ -95,10 +95,11 @@ describe('packaging', () => {
 });
 
 describe('declared env', () => {
-  // TOCK_WS_PORT is read by src/config.ts; FETCHPROXY_WS_HOST and
+  // TOCK_WS_PORT and FETCHPROXY_WS_PORT are read by src/config.ts (the
+  // latter for the port the banner names); FETCHPROXY_WS_HOST and
   // FETCHPROXY_IDENTITY_DIR by the bundled @fetchproxy/server, because tock
-  // never passes `host` / `identityDir`. All three are optional.
-  const KEYS = ['TOCK_WS_PORT', 'FETCHPROXY_WS_HOST', 'FETCHPROXY_IDENTITY_DIR'];
+  // never passes `host` / `identityDir`. All four are optional.
+  const KEYS = ['TOCK_WS_PORT', 'FETCHPROXY_WS_PORT', 'FETCHPROXY_WS_HOST', 'FETCHPROXY_IDENTITY_DIR'];
 
   it('wires each optional key through manifest.json user_config', () => {
     const manifest = JSON.parse(readFileSync(join(ROOT, 'manifest.json'), 'utf8')) as {
