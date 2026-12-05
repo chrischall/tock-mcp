@@ -15,27 +15,32 @@ tab returns the full SSR HTML with no challenge. That in-tab fetch *is* the
 transport.
 
 `src/transport-fetchproxy.ts` declares `domains: ['exploretock.com']` (one
-domain; subdomains match the declared root) and pins `subdomain: 'www'` on every
-request. Port 37149 is the shared fleet concentrator — `TOCK_WS_PORT` overrides
-it for local testing only; changing the default means the extension never
-connects.
+domain; subdomains match the declared root) with `defaultSubdomain: 'www'`, so
+every request goes to `www`. The port is left unset, so `@fetchproxy/server`
+binds `FETCHPROXY_WS_PORT ?? 37149`, the shared fleet concentrator.
+`TOCK_WS_PORT` overrides it for local testing only; never pass `37149`
+explicitly, because an explicit port outranks the fleet-wide
+`FETCHPROXY_WS_PORT` override.
 
 ## Build & test
 
 ```bash
-npm run build   # tsc → dist/*.js + esbuild → dist/bundle.js (the bin entry)
-npm test        # typecheck + vitest, fully mocked, no bridge needed
+npm run build   # tsc → dist/*.js + mcp-utils-bundle → dist/bundle.js (the bin entry)
+npm test        # typecheck (src + tests, tsconfig.test.json) + vitest, no bridge needed
 ```
+
+`tsconfig.json` / `tsconfig.test.json` extend the `@chrischall/mcp-utils`
+presets, `vitest.config.ts` is `defineFleetConfig` (which already excludes
+`.claude/**` agent worktrees), and `bundle` is `mcp-utils-bundle`.
 
 `tests/helpers.ts` exports `stubClient({ slices, html, graphql, errors })` — a
 hand-rolled `TockClient` stub keyed by `"path::sliceKey"`. Tool tests drive that;
-they never touch a transport. `tests/server-boot.test.ts` spawns the real
-`dist/bundle.js` with no `node_modules` and asserts the `tools/list` handshake —
-it builds on demand, so a stale `dist/` won't fail it silently.
-
-`vitest.config.ts` extends vitest's default `test.exclude` with `**/.claude/**`, so
-an agent worktree left under `.claude/worktrees/` is not discovered as tests.
-(`**/dist/**` needs no entry: the default already covers it.)
+they never touch a transport. `tests/server-boot.test.ts` (the mcp-utils
+`defineServerBootSuite`) spawns the real `dist/bundle.js` with no
+`node_modules` and asserts the `tools/list` handshake; it builds on demand.
+`tests/contract.test.ts` reads the built bundle's `tools/list` and runs the
+`/test` kit's annotation, `_meta.mint`, manifest-roster, packaging and
+release-file checks; its intent table is the one decision kept here.
 
 ## The SSR store is a JS object literal, not JSON
 
@@ -172,11 +177,7 @@ Release looking clean.
 
 ## Versioning
 
-`src/version.ts` is the single source (`// x-release-please-version`); every
-other manifest is a JSON `extra-file` in `release-please-config.json`.
-`tests/version-sync.test.ts` fails CI on drift. `server.json`'s description is
-96 chars against a 100-char registry cap — check `jq -r '.description|length'`
-before editing it.
+See `chrischall/workflows` `docs/fleet-conventions.md`: [The files that carry the version](https://github.com/chrischall/workflows/blob/main/docs/fleet-conventions.md#the-files-that-carry-the-version), [Don't hand-bump versions or tags](https://github.com/chrischall/workflows/blob/main/docs/fleet-conventions.md#dont-hand-bump-versions-or-tags) and [`server.json` description: 100 characters max](https://github.com/chrischall/workflows/blob/main/docs/fleet-conventions.md#serverjson-description-100-characters-max). This repo's only plain version file is `src/version.ts`.
 
 <!-- pr-workflow:v3 -->
 ## Pull requests & release notes

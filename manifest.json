@@ -35,6 +35,7 @@
       ],
       "env": {
         "TOCK_WS_PORT": "${user_config.tock_ws_port}",
+        "FETCHPROXY_WS_PORT": "${user_config.fetchproxy_ws_port}",
         "FETCHPROXY_WS_HOST": "${user_config.fetchproxy_ws_host}",
         "FETCHPROXY_IDENTITY_DIR": "${user_config.fetchproxy_identity_dir}"
       }
@@ -45,6 +46,12 @@
       "type": "string",
       "title": "Bridge WebSocket port (advanced)",
       "description": "Optional. Concentrator port for the fetchproxy browser bridge (defaults to the fleet-shared 37149). On one machine every MCP shares the concentrator, so move it for ALL of them or not at all. Leave blank for the default.",
+      "required": false
+    },
+    "fetchproxy_ws_port": {
+      "type": "string",
+      "title": "fetchproxy port (advanced)",
+      "description": "Optional. Localhost port of the fetchproxy concentrator the ContextMint Bridge extension connects to (default 37149). Every MCP on one machine shares it, so move it for all of them or not at all. Leave blank for the default; TOCK_WS_PORT, when set, wins.",
       "required": false
     },
     "fetchproxy_ws_host": {

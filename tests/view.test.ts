@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { textOf } from '@chrischall/mcp-utils/test';
 import { TOCK_VIEWS, viewArg, viewResponse } from '../src/view.js';
-
-/** The serialised text of a tool result — always a single text block here. */
-const textOf = (r: ReturnType<typeof viewResponse>): string =>
-  (r.content[0] as { text: string }).text;
 
 /**
  * The `view` vocabulary is only worth having if the DEFAULT is the cheap rung.

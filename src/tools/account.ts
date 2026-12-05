@@ -2,9 +2,9 @@ import { z } from 'zod';
 import {
   McpToolError,
   SessionNotAuthenticatedError,
-  UNTRUSTED_CONTENT_RULE,
+  briefLine,
+  briefResult,
   minifiedResult,
-  untrustedEnvelope,
 } from '@chrischall/mcp-utils';
 import { viewArg, viewResponse } from '../view.js';
 import type { McpServer } from '@modelcontextprotocol/server';
@@ -152,39 +152,27 @@ async function fetchAllReservations(
   return { reservations, truncated: true };
 }
 
-/** The most a `view: "brief"` line may run to (the context-groups contract). */
-const BRIEF_MAX = 120;
-
-/** The shortest a title is cut to before the rest of the line gives way too. */
-const TITLE_FLOOR = 24;
-
 /** Who writes the brief lines' text: venue and experience names are the restaurants'. */
-const BRIEF_NOTE = `Venue and experience names are written by the restaurants on Tock. ${UNTRUSTED_CONTENT_RULE}`;
-
-const cut = (s: string, n: number): string => (s.length > n ? `${s.slice(0, Math.max(n - 1, 0))}…` : s);
+const BRIEF_WHO_WROTE = 'Venue and experience names are written by the restaurants on Tock.';
 
 /**
- * One reservation as one line: `title — <ISO date | no date> — <status>`.
- * The title is the venue, then the experience and party size when known; the
- * date is Tock's own local ISO date-time; the status is the list it was read
- * from, or `cancelled` when Tock marks it cancelled or refunded.
- *
- * A title starting with `-- ` (a note) or `\` is escaped with one leading
- * backslash, so a venue name can never masquerade as a note. The line is cut
- * to ≤ 120 chars as a WHOLE, title first: the title shortens until the line
- * fits, and if the rest still overflows once the title is at its floor, the
- * line itself is cut.
+ * One reservation as one brief line (`briefLine`, the context-groups
+ * contract): `title — <ISO date-time | no date> — <status>`. The title is the
+ * venue, then the experience and party size when known; the date is Tock's
+ * own zone-less local ISO date-time, kept whole (the time is the point of a
+ * dinner reservation, and the gateway reads a zone-less wall clock as its own);
+ * the status is the list it was read from, or `cancelled` when Tock marks it
+ * cancelled or refunded.
  */
-export function briefLine(r: Reservation, listed: string): string {
+export function reservationBriefLine(r: Reservation, listed: string): string {
   const venue = r.venue ?? r.venueSlug ?? '(unnamed venue)';
   const party = r.partySize ? ` (party of ${r.partySize})` : '';
-  const raw = `${venue}${r.experience ? `: ${r.experience}` : ''}${party}`;
-  const title = raw.startsWith('-- ') || raw.startsWith('\\') ? `\\${raw}` : raw;
   const status = r.cancelledOrRefunded === true ? 'cancelled' : listed === 'canceled' ? 'cancelled' : listed;
-  const tail = ` — ${r.dateTime ?? 'no date'} — ${status}`;
-  if (title.length + tail.length <= BRIEF_MAX) return `${title}${tail}`;
-  const shown = cut(title, Math.max(BRIEF_MAX - tail.length, Math.min(title.length, TITLE_FLOOR)));
-  return cut(`${shown}${tail}`, BRIEF_MAX);
+  return briefLine({
+    title: `${venue}${r.experience ? `: ${r.experience}` : ''}${party}`,
+    date: r.dateTime,
+    status,
+  });
 }
 
 /**
@@ -193,15 +181,15 @@ export function briefLine(r: Reservation, listed: string): string {
  * full page (as many rows as asked for) ends with the note `-- more`, since
  * Tock reports no total.
  */
-export function briefResult(
+export function reservationsBrief(
   reservations: Reservation[],
   listed: string,
   limit: number
-): ReturnType<typeof minifiedResult> {
-  const lines =
-    reservations.length === 0 ? ['-- none'] : reservations.map((r) => briefLine(r, listed));
-  if (reservations.length > 0 && reservations.length >= limit) lines.push('-- more');
-  return minifiedResult(untrustedEnvelope(lines, { note: BRIEF_NOTE }));
+): ReturnType<typeof briefResult> {
+  return briefResult(
+    reservations.map((r) => reservationBriefLine(r, listed)),
+    { whoWrote: BRIEF_WHO_WROTE, more: reservations.length > 0 && reservations.length >= limit }
+  );
 }
 
 export function registerAccountTools(
@@ -245,7 +233,7 @@ export function registerAccountTools(
       );
       const reservations = parseReservations(data);
       if (input.view === 'brief') {
-        return briefResult(reservations, input.status ?? 'upcoming', input.limit ?? 30);
+        return reservationsBrief(reservations, input.status ?? 'upcoming', input.limit ?? 30);
       }
       return minifiedResult({
         status: input.status ?? 'upcoming',
