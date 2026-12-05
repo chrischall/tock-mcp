@@ -6,8 +6,8 @@ import { registerAccountTools } from '../src/tools/account.js';
 import { stubClient } from './helpers.js';
 
 // The exact tool roster (excluding the bridge healthcheck, which needs a live
-// transport). server-boot.test.ts asserts the healthcheck is present in the
-// built artifact.
+// transport). contract.test.ts checks manifest.json against the built
+// bundle's full tools/list, healthcheck included.
 const EXPECTED = [
   'tock_list_metros',
   'tock_search_restaurants',
@@ -29,17 +29,5 @@ describe('tool roster', () => {
     const names = (await h.listTools()).map((t) => t.name).sort();
     expect(names).toEqual([...EXPECTED].sort());
     await h.close();
-  });
-});
-
-describe('manifest.json tool list', () => {
-  it('advertises every registered tool, including the bridge healthcheck', async () => {
-    const { readFileSync } = await import('node:fs');
-    const manifest = JSON.parse(
-      readFileSync(new URL('../manifest.json', import.meta.url), 'utf8')
-    ) as { tools: Array<{ name: string; description: string }> };
-    const names = manifest.tools.map((t) => t.name).sort();
-    expect(names).toEqual([...EXPECTED, 'tock_healthcheck'].sort());
-    for (const t of manifest.tools) expect(t.description.length).toBeGreaterThan(0);
   });
 });
