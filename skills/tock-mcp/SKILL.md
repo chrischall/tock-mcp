@@ -69,7 +69,7 @@ Results that carry third-party text say so up front. Names, messages, titles, de
 | `tock_search_restaurants` | List / search venues in a metro slug (cuisine, price, neighborhood, slug). |
 | `tock_get_restaurant` | Venue details + its bookable experiences (prices, party sizes). |
 | `tock_get_availability` | A venue's bookable calendar: experiences, prices, open dates/times. |
-| `tock_list_reservations` | The signed-in user's purchases / reservations (needs a signed-in tab). |
+| `tock_list_reservations` | The signed-in user's purchases / reservations, optionally for a `start` / `end` date range (needs a signed-in tab). |
 | `tock_get_profile` | The signed-in user's profile (needs a signed-in tab). |
 | `tock_verify_reservation` | After a booking attempt, re-query the account and return `confirmed` / `cancelled` / `not_found` / `ambiguous` (needs a signed-in tab). Use this instead of eyeballing a success screen. |
 | `tock_healthcheck` | Round-trip the bridge; reports status + the pair code on first run. |
@@ -150,9 +150,22 @@ Tock is a member of the **food** group (mcp-host context groups): 7 of 8 tools c
 - **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that Tock needs your browser open, rather than an empty list.
 <!-- /fleet:context-groups -->
 
-`tock_list_reservations` has no subject (a Tock account is one person's) and
-no date range: it lists the upcoming (or past / canceled) set, and the host
-narrows by date itself. With `view: "brief"` it answers one line per
+`tock_list_reservations` has no subject (a Tock account is one person's).
+It takes an optional date range, `start` / `end` (YYYY-MM-DD, both days
+included, either may be omitted), matched on the restaurant's local date:
+
+- With no `status`, a range reads the upcoming list, and the past list too when
+  it reaches today or earlier, so "this week" includes Monday's dinner.
+- Results come earliest first; `limit` / `offset` count within the range, and a
+  cut answer ends with `-- N of M shown`.
+- Undated reservations are in no range; one leading note counts them.
+- Tock cannot filter by date, so the lists are paged (up to 500 each). A longer
+  list adds an `-- error:` note: the range may be incomplete.
+- `view: "full"` reports the same as `total`, `undated` and `truncated`, and
+  each record names the `list` it came from.
+
+With no dates it lists the upcoming (or past / canceled) set, one page at a
+time. With `view: "brief"` it answers one line per
 reservation, at most 120 characters:
 `<venue>: <experience> (party of N) — <ISO date-time | no date> — <upcoming|past|cancelled>`,
 inside the untrusted-data envelope as `data: string[]` (venue and experience

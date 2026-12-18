@@ -6,6 +6,7 @@ import {
   checkManifestRoster,
   checkPackaging,
   checkReleaseFiles,
+  expectCanonicalReadContract,
   expectMintHintContract,
   listBundleTools,
   mintHintReport,
@@ -66,17 +67,22 @@ describe('_meta.mint hints', () => {
     expect(tools.find((t) => t.name === 'tock_healthcheck')?._meta?.mint).toBeUndefined();
   });
 
-  it('marks exactly one canonical read: the reservations list for whats-on, with no subject or range', () => {
+  it('marks exactly one canonical read: the reservations list for whats-on, with a date range and no subject', () => {
     const canonical = tools.filter((t) => (t._meta?.mint as { canonical?: true } | undefined)?.canonical);
     expect(canonical.map((t) => t.name)).toEqual(['tock_list_reservations']);
     expect(canonical[0]._meta?.mint).toEqual({
       domain: 'food',
       intent: 'whats-on',
       canonical: true,
+      when: { start: 'start', end: 'end' },
       aliases: ['reservations', 'dinner reservations', 'bookings', 'dinner plans', 'where are we eating'],
     });
     const view = canonical[0].inputSchema?.properties?.view as { enum?: string[] } | undefined;
     expect(view?.enum).toContain('brief');
+  });
+
+  it('records a decision for every canonical read: reservations are dated, so the list is ranged', () => {
+    expectCanonicalReadContract(tools, { tock_list_reservations: 'ranged' });
   });
 });
 

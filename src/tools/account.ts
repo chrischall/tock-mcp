@@ -1,9 +1,13 @@
 import { z } from 'zod';
 import {
   McpToolError,
+  NO_DATE,
   SessionNotAuthenticatedError,
+  briefDate,
   briefLine,
   briefResult,
+  briefWindowParams,
+  inBriefWindow,
   minifiedResult,
 } from '@chrischall/mcp-utils';
 import { viewArg, viewResponse } from '../view.js';
@@ -90,8 +94,12 @@ function distinctVenues(rs: Array<{ venue?: string; venueSlug?: string }>): numb
 }
 
 /** Tock returns `2026-07-31T17:00:00`; compare on the local date part only. */
+function localDate(r: { dateTime?: string }): string | undefined {
+  return typeof r.dateTime === 'string' ? r.dateTime.slice(0, 10) : undefined;
+}
+
 function matchesDate(r: { dateTime?: string }, date: string): boolean {
-  return typeof r.dateTime === 'string' && r.dateTime.slice(0, 10) === date;
+  return localDate(r) === date;
 }
 
 /**
@@ -126,7 +134,7 @@ async function fetchPurchases(
   return data as { purchases: unknown[] };
 }
 
-// tock_verify_reservation pages each list until a short page, up to this many
+// tock_verify_reservation and a tock_list_reservations date range page each list until a short page, up to this many
 // pages; a list longer than that is reported as truncated, and an absence in
 // it is inconclusive (chrischall/fleet-audit#266).
 const VERIFY_PAGE_SIZE = 50;
@@ -150,6 +158,63 @@ async function fetchAllReservations(
     if (batch.length < VERIFY_PAGE_SIZE) return { reservations, truncated: false };
   }
   return { reservations, truncated: true };
+}
+
+type ReservationList = 'upcoming' | 'past' | 'canceled';
+
+/** The reservations of a date range, and what reading them left out. */
+interface RangedReservations {
+  /** The lists that were read. */
+  lists: ReservationList[];
+  /** Everything in range, earliest first. */
+  inRange: Array<{ reservation: Reservation; list: ReservationList }>;
+  /** Open (or explicitly asked for) reservations with no date, per list. */
+  undated: Array<{ list: ReservationList; count: number }>;
+  /** Lists longer than the page cap, so the range may be incomplete. */
+  truncated: ReservationList[];
+}
+
+/**
+ * The lists a range is answered from. A named status is read alone. Without
+ * one it is `upcoming`, plus `past` when the range reaches today or earlier:
+ * Monday's dinner is still part of "this week" on Wednesday. Tomorrow in UTC is
+ * never before the caller's today, whatever their zone, so this can read `past`
+ * needlessly but cannot skip it wrongly.
+ */
+function listsForRange(status: ReservationList | undefined, start: string | undefined): ReservationList[] {
+  if (status) return [status];
+  const utcTomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  return start === undefined || start <= utcTomorrow ? ['upcoming', 'past'] : ['upcoming'];
+}
+
+/**
+ * Read a date range. PatronReservationHistory takes only offset, limit and
+ * selection, so each list is paged in full and filtered here, on the local date
+ * the brief line prints.
+ */
+async function fetchRange(
+  client: TockClient,
+  status: ReservationList | undefined,
+  start: string | undefined,
+  end: string | undefined
+): Promise<RangedReservations> {
+  const lists = listsForRange(status, start);
+  const read = await Promise.all(
+    lists.map(async (list) => ({ list, ...(await fetchAllReservations(client, STATUS_TO_SELECTION[list])) }))
+  );
+  const inRange = read
+    .flatMap(({ list, reservations }) => reservations.map((reservation) => ({ reservation, list })))
+    .filter(({ reservation }) => inBriefWindow(localDate(reservation), start, end))
+    .sort((a, b) => (a.reservation.dateTime ?? '').localeCompare(b.reservation.dateTime ?? ''));
+  const undated = read
+    // An undated past purchase is not open, so it is noted only when `past` was asked for.
+    .filter(({ list }) => status !== undefined || list === 'upcoming')
+    .map(({ list, reservations }) => ({
+      list,
+      count: reservations.filter((r) => briefDate(localDate(r)) === NO_DATE).length,
+    }))
+    .filter(({ count }) => count > 0);
+  return { lists, inRange, undated, truncated: read.filter((l) => l.truncated).map((l) => l.list) };
 }
 
 /** Who writes the brief lines' text: venue and experience names are the restaurants'. */
@@ -192,6 +257,25 @@ export function reservationsBrief(
   );
 }
 
+/** The brief answer for a date range: one page of it, and notes for whatever it leaves out. */
+function rangeBrief(range: RangedReservations, offset: number, limit: number): ReturnType<typeof briefResult> {
+  return briefResult(
+    range.inRange.slice(offset, offset + limit).map(({ reservation, list }) => reservationBriefLine(reservation, list)),
+    {
+      whoWrote: BRIEF_WHO_WROTE,
+      header: range.undated.map(
+        ({ list, count }) =>
+          `${count} ${list} reservation${count === 1 ? '' : 's'} with no date left out of the range`
+      ),
+      total: range.inRange.length,
+      errors: range.truncated.map(
+        (list) =>
+          `only the first ${VERIFY_PAGE_SIZE * VERIFY_MAX_PAGES} ${list} reservations were read; some in range may be missing`
+      ),
+    }
+  );
+}
+
 export function registerAccountTools(
   server: McpServer,
   client: TockClient
@@ -200,30 +284,63 @@ export function registerAccountTools(
     'tock_list_reservations',
     {
       description:
-        "List the signed-in user's Tock reservations (upcoming, past, or canceled) with venue, date/time, party size, and experience. Pass view: \"brief\" for one line per reservation. Requires a browser tab signed in to exploretock.com via the ContextMint Bridge extension.",
+        "List the signed-in user's Tock reservations (upcoming, past, or canceled) with venue, date/time, party size, and experience. Pass start and/or end (YYYY-MM-DD, inclusive) for the reservations on those days, e.g. tonight or this week. Pass view: \"brief\" for one line per reservation. Requires a browser tab signed in to exploretock.com via the ContextMint Bridge extension.",
       annotations: { readOnlyHint: true, openWorldHint: true },
       _meta: foodMeta('whats-on', {
         canonical: true,
+        when: { start: 'start', end: 'end' },
         aliases: ['reservations', 'dinner reservations', 'bookings', 'dinner plans', 'where are we eating'],
       }),
       inputSchema: z.object({
         status: z
           .enum(['upcoming', 'past', 'canceled'])
           .optional()
-          .describe('Which reservations to list (default upcoming).'),
+          .describe(
+            'Which reservations to list (default upcoming; with start/end, also past when the range reaches today or earlier).'
+          ),
+        ...briefWindowParams(),
         limit: z.number().int().positive().max(100).optional().describe('Max to return (default 30).'),
-        offset: z.number().int().nonnegative().optional().describe('Pagination offset (default 0).'),
+        offset: z
+          .number()
+          .int()
+          .nonnegative()
+          .optional()
+          .describe('Pagination offset (default 0); with start/end, counted within the range.'),
         view: z
           .enum(['full', 'brief'])
           .optional()
           .describe(
             '"full" (default) returns the reservation records as JSON; "brief" returns one line per ' +
               'reservation: venue: experience (party of N) — <ISO date-time or "no date"> — <upcoming|past|cancelled>, ' +
-              'inside the untrusted-data envelope as data: string[], with a "-- none" note for an empty page and "-- more" for a full one.'
+              'inside the untrusted-data envelope as data: string[], with a "-- none" note for an empty page and "-- more" for a full one. ' +
+              'With start/end, notes say how many undated reservations were left out and "-- N of M shown" when limit cuts the range.'
           ),
       }),
     },
     async (input) => {
+      const { start, end } = input;
+      if (start !== undefined || end !== undefined) {
+        if (start !== undefined && end !== undefined && end < start) {
+          throw new McpToolError(`The range ends (${end}) before it starts (${start}).`, {
+            hint: 'Pass start on or before end; both days are included.',
+          });
+        }
+        const range = await fetchRange(client, input.status, start, end);
+        const offset = input.offset ?? 0;
+        const limit = input.limit ?? 30;
+        if (input.view === 'brief') return rangeBrief(range, offset, limit);
+        const page = range.inRange.slice(offset, offset + limit);
+        return minifiedResult({
+          lists: range.lists,
+          start,
+          end,
+          count: page.length,
+          total: range.inRange.length,
+          undated: range.undated.reduce((n, u) => n + u.count, 0),
+          truncated: range.truncated.length > 0,
+          reservations: page.map(({ reservation, list }) => ({ ...reservation, list })),
+        });
+      }
       const selection = STATUS_TO_SELECTION[input.status ?? 'upcoming'];
       const data = await fetchPurchases(
         client,
