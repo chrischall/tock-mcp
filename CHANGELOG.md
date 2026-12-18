@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.3.0](https://github.com/chrischall/tock-mcp/compare/v1.2.1...v1.3.0) (2026-12-18)
+
+
+### Features
+
+* **reservations:** list Tock reservations for a date range ([#199](https://github.com/chrischall/tock-mcp/issues/199)) ([6b795dc](https://github.com/chrischall/tock-mcp/commit/6b795dc1ecaf7db170d1cb60706e93116735a922))
+
+
+### Bug Fixes
+
+* adopt mcp-utils 3.13 shared kit (brief view, mint hints, bridge port) ([#195](https://github.com/chrischall/tock-mcp/issues/195)) ([82ce258](https://github.com/chrischall/tock-mcp/commit/82ce2587e81c578f41d5663feb614b122ac4302f))
+* **deps:** Bump @chrischall/mcp-utils ([#183](https://github.com/chrischall/tock-mcp/issues/183)) ([c8ef957](https://github.com/chrischall/tock-mcp/commit/c8ef9572adccd42bfa902b6aad697725c6c48dbc))
+* **deps:** Bump @chrischall/mcp-utils ([#187](https://github.com/chrischall/tock-mcp/issues/187)) ([edda701](https://github.com/chrischall/tock-mcp/commit/edda701cb0f190c17977983043b3422cfe97847b))
+* **deps:** Bump the production-dependencies group across 1 directory with 3 updates ([#198](https://github.com/chrischall/tock-mcp/issues/198)) ([c00a168](https://github.com/chrischall/tock-mcp/commit/c00a16873f8fb4ed6829755c9a9768e333b7a9e3))
+* **deps:** Bump the production-dependencies group with 3 updates ([#185](https://github.com/chrischall/tock-mcp/issues/185)) ([1cff4f8](https://github.com/chrischall/tock-mcp/commit/1cff4f8cb2b4cb3769de288f16b8eda601a0d817))
+* **deps:** Bump the security group across 1 directory with 2 updates ([#194](https://github.com/chrischall/tock-mcp/issues/194)) ([41d2a81](https://github.com/chrischall/tock-mcp/commit/41d2a8151153bf200b228135b6999f0abca395ba))
+
+
+### Documentation
+
+* **claude:** say the vitest config leaves agent worktrees out of the test run ([#192](https://github.com/chrischall/tock-mcp/issues/192)) ([2da7397](https://github.com/chrischall/tock-mcp/commit/2da73977afa33f677257b4fbd2389ef90a0a4147))
+
 ## [1.2.1](https://github.com/chrischall/tock-mcp/compare/v1.2.0...v1.2.1) (2026-11-04)
 
 
