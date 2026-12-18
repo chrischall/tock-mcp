@@ -87,6 +87,10 @@ parsers in that style; a hard-coded path breaks on the next CMS reshuffle.
   `PatronReservationHistory` is pinned (`src/graphql-ops.ts`, query text verbatim
   from the web app). Live-verified 2026-07-05; CI mocks the client, so re-verify
   against a real 200 before treating it as still true.
+- **`PatronReservationHistory` has no date filter** — only `offset`, `limit` and
+  `selection`. A `start` / `end` range on `tock_list_reservations` therefore
+  pages each list (`fetchRange`) and filters locally. Don't add a date variable
+  to the query: its text is pinned to what the web app sends.
 - **`tock_verify_reservation` is the incident fix, and its shape is deliberate.**
   #48: a booking was reported "confirmed" on one screenshot and never existed.
   #49 wrote the rule into the skills — but prose only helps if the agent
