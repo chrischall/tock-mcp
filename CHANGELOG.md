@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.1](https://github.com/chrischall/tock-mcp/compare/v1.3.0...v1.3.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#205](https://github.com/chrischall/tock-mcp/issues/205)) ([dc34a33](https://github.com/chrischall/tock-mcp/commit/dc34a33b3b29d533b51bfc2275464b4df9bf7b11))
+* **deps:** bump the MCP SDK to 2.6.0 ([#206](https://github.com/chrischall/tock-mcp/issues/206)) ([b2ee314](https://github.com/chrischall/tock-mcp/commit/b2ee314e9fcf53e6f78a630803e707ab5e631733))
+
+
+### Documentation
+
+* **readme:** say the ContextMint Bridge store listings aren't public yet ([#204](https://github.com/chrischall/tock-mcp/issues/204)) ([61850d5](https://github.com/chrischall/tock-mcp/commit/61850d5a6a31ff97c54e5b15247039365d480007))
+* **skills:** regenerate the setup section(s) of SKILL.md ([#201](https://github.com/chrischall/tock-mcp/issues/201)) ([36dc221](https://github.com/chrischall/tock-mcp/commit/36dc221328adda0b3c2ea9279b35b738478bd717))
+
 ## [1.3.0](https://github.com/chrischall/tock-mcp/compare/v1.2.1...v1.3.0) (2026-12-18)
 
 
