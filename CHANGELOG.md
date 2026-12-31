@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.2](https://github.com/chrischall/tock-mcp/compare/v1.3.1...v1.3.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.2 and fetchproxy to 3.10.1 ([#210](https://github.com/chrischall/tock-mcp/issues/210)) ([99f1312](https://github.com/chrischall/tock-mcp/commit/99f131240d6ef2cc97e78dcb7a3a230f3702c28b))
+* **deps:** Bump @fetchproxy/server from 3.9.0 to 3.10.0 in the production-dependencies group ([#208](https://github.com/chrischall/tock-mcp/issues/208)) ([4d10c68](https://github.com/chrischall/tock-mcp/commit/4d10c682b6631ca5c2195ed953107de88c5332c0))
+
 ## [1.3.1](https://github.com/chrischall/tock-mcp/compare/v1.3.0...v1.3.1) (2026-12-23)
 
 
